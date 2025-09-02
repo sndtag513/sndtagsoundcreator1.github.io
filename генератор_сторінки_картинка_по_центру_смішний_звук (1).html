@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Генератор: Клік по картинці = звук</title>
+  <style>
+    body{margin:0;font-family:sans-serif;background:#0b0b0b;color:#e9e9e9}
+    .wrap{max-width:960px;margin:0 auto;padding:20px}
+    .card{background:#111;border-radius:12px;padding:16px;margin-bottom:16px}
+    input,textarea,select,button{margin-top:6px;width:100%;padding:8px;border-radius:8px;border:1px solid #333;background:#1a1a1a;color:#eee}
+    button{cursor:pointer}
+    #preview{display:grid;place-items:center;background:#000;min-height:200px;border-radius:12px;margin-top:12px;overflow:hidden}
+    #preview img{max-width:200px;border-radius:50%}
+    textarea{min-height:200px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <label>Фото (файл або URL)</label>
+      <input id="imgFile" type="file" accept="image/*">
+      <input id="imgUrl" type="text" placeholder="https://...jpg">
+      
+      <label>Звук (файл або URL)</label>
+      <input id="audioFile" type="file" accept="audio/*">
+      <input id="audioUrl" type="text" placeholder="https://...mp3">
+      
+      <button id="gen">Згенерувати HTML</button>
+      <button id="download">Завантажити site.html</button>
+    </div>
+
+    <div class="card">
+      <div id="preview"><img id="previewImg"></div>
+      <audio id="previewAudio" preload="auto"></audio>
+    </div>
+
+    <div class="card">
+      <label>HTML код</label>
+      <textarea id="out" readonly></textarea>
+    </div>
+  </div>
+
+  <script>
+    const imgFile=document.getElementById('imgFile');
+    const audioFile=document.getElementById('audioFile');
+    const imgUrl=document.getElementById('imgUrl');
+    const audioUrl=document.getElementById('audioUrl');
+    const out=document.getElementById('out');
+    const previewImg=document.getElementById('previewImg');
+    const previewAudio=document.getElementById('previewAudio');
+    const preview=document.getElementById('preview');
+
+    function fileToDataURL(file){
+      return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(file);});
+    }
+    async function getImg(){if(imgFile.files[0])return await fileToDataURL(imgFile.files[0]);if(imgUrl.value) return imgUrl.value;return ''}
+    async function getAud(){if(audioFile.files[0])return await fileToDataURL(audioFile.files[0]);if(audioUrl.value) return audioUrl.value;return ''}
+
+    function makeHTML(imgSrc,audSrc){
+      return `<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Сторінка</title><style>body{margin:0;display:grid;place-items:center;height:100vh;background:#000}img{max-width:90%;height:auto;border-radius:50%;cursor:pointer}</style></head><body><img id="pic" src="${imgSrc}" alt="img"><audio id="sfx" src="${audSrc}" preload="auto"></audio><script>const pic=document.getElementById('pic');const s=document.getElementById('sfx');pic.addEventListener('click',()=>{s.currentTime=0;s.play()});<\/script></body></html>`;
+    }
+
+    async function generate(){
+      const img=await getImg();
+      const aud=await getAud();
+      if(!img||!aud){out.value='Додай фото і звук';return;}
+      previewImg.src=img;
+      previewAudio.src=aud;
+      preview.onclick=()=>{previewAudio.currentTime=0;previewAudio.play()};
+      const html=makeHTML(img,aud);
+      out.value=html;
+      return html;
+    }
+
+    document.getElementById('gen').onclick=generate;
+    document.getElementById('download').onclick=async()=>{
+      const html=await generate();
+      if(!html)return;
+      const blob=new Blob([html],{type:'text/html'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');a.href=url;a.download='site.html';a.click();URL.revokeObjectURL(url);
+    };
+  </script>
+</body>
+</html>
